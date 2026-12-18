@@ -1,5 +1,8 @@
-import { readScene, type Settings } from './settings';
+import { Platform } from 'obsidian';
+import { readScene, type Scene, type Settings } from './settings';
 import type { Snapshot } from './render';
+
+export interface DisplayConfig { scene: Scene; fps: Settings['fps']; phase: number }
 
 // Only the Electron surface supplied by the desktop host. Nothing is imported
 // by display.ts, which runs in a sandbox without Node or vault access.
@@ -32,7 +35,8 @@ interface Remote {
 }
 
 export function desktop(win: Window): Remote | undefined {
-  return (win as Window & { require?: NodeJS.Require }).require?.('electron')?.remote;
+  const host = win as Window & { require?(name: 'electron'): { remote?: Remote } };
+  return host.require?.('electron')?.remote;
 }
 
 export async function capture(win: Window): Promise<Snapshot> {
@@ -95,12 +99,16 @@ export async function coverDisplays(settings: Settings, signal: AbortSignal, wak
   const scene = readScene({ ...settings, background: 'space' });
   await Promise.all(displays.map(async ({ bounds }, index) => {
     const child = new remote.BrowserWindow({
-      ...bounds, frame: false, show: false, skipTaskbar: true, alwaysOnTop: true,
+      ...bounds,
+      // Older Linux Electron shrinks both axes for an exact display-sized window.
+      // Leave one axis short until setBounds applies the final rectangle below.
+      width: Platform.isLinux ? bounds.width - 1 : bounds.width,
+      frame: false, show: false, skipTaskbar: true, alwaysOnTop: true,
       backgroundColor: '#000000', hasShadow: false, resizable: false, fullscreenable: false,
       webPreferences: { nodeIntegration: false, contextIsolation: true, sandbox: true },
     });
     children.push(child);
-    const config = { scene, fps: settings.fps, phase: index * 7.3 };
+    const config: DisplayConfig = { scene, fps: settings.fps, phase: index * 7.3 };
     await child.loadURL(url + '#' + encodeURIComponent(JSON.stringify(config)));
     if (signal.aborted) return;
     if (child.getTitle() !== 'Event Horizon Screensaver') throw new Error('显示器初始化失败，请检查 WebGL 2。');

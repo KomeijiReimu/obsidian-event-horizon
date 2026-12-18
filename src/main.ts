@@ -22,7 +22,8 @@ export default class HorizonPlugin extends Plugin {
   private systemArmed = true;
 
   async onload() {
-    this.settings = readSettings(await this.loadData());
+    const saved: unknown = await this.loadData();
+    this.settings = readSettings(saved && typeof saved === 'object' ? saved : null);
     this.addCommand({ id: 'start', name: '启动黑洞屏保', callback: () => this.preview() });
     this.addCommand({ id: 'fullscreen', name: '全屏播放黑洞', callback: () => this.preview('screen') });
     this.addCommand({ id: 'all-displays', name: '在所有显示器上播放星空', callback: () => this.preview('all') });
@@ -190,11 +191,9 @@ export default class HorizonPlugin extends Plugin {
       const canvases = new Map<Window, HTMLCanvasElement>();
       for (const win of this.windows.keys()) {
         if (win.closed || win.document.hidden) continue;
-        const canvas = win.document.createElement('canvas');
-        canvas.className = 'eh-saver';
-        canvas.setAttribute('aria-label', '黑洞屏保，按 Esc 或移动鼠标退出');
-        canvas.style.cssText = 'position:fixed;inset:0;width:100vw;height:100vh;max-width:none;max-height:none;z-index:2147483647;display:block;cursor:none;touch-action:none;-webkit-app-region:no-drag;background:transparent';
-        win.document.body.append(canvas);
+        const canvas = win.document.body.createEl('canvas', {
+          cls: 'eh-saver', attr: { 'aria-label': '黑洞屏保，按 Esc 或移动鼠标退出' },
+        });
         canvases.set(win, canvas);
         signal.addEventListener('abort', () => canvas.remove(), { once: true });
       }

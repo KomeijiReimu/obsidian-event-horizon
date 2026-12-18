@@ -1,3 +1,18 @@
+body > canvas.eh-saver {
+  position: fixed;
+  inset: 0;
+  width: 100vw;
+  height: 100vh;
+  max-width: none;
+  max-height: none;
+  z-index: 2147483647;
+  display: block;
+  cursor: none;
+  touch-action: none;
+  -webkit-app-region: no-drag;
+  background: transparent;
+}
+
 .eh-settings {
   container-type: inline-size;
   font-variant-numeric: tabular-nums;
@@ -111,7 +126,7 @@
     display: none;
   }
 
-  .eh-settings .setting-item:has(select) {
+  .eh-settings .setting-item.eh-select {
     flex-direction: column;
     align-items: stretch;
   }

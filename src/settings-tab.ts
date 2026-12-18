@@ -1,4 +1,4 @@
-import { DropdownComponent, Modal, Notice, PluginSettingTab, Setting, TextComponent, type App } from 'obsidian';
+import { DropdownComponent, Modal, Notice, PluginSettingTab, Setting, TextComponent, type App, type SliderComponent } from 'obsidian';
 import type HorizonPlugin from './main';
 import { BUILT_INS, DEFAULTS, readScene, type Scene, type Settings } from './settings';
 
@@ -6,50 +6,107 @@ const scopes = { workspace: '所有 Obsidian 窗口', screen: '当前显示器�
 const backgrounds = { notes: '当前笔记', fade: '笔记渐隐为星空', space: '纯星空' };
 const startCommand = '启动黑洞屏保';
 type SliderKey = 'growth' | 'collapse' | 'radius' | 'lens' | 'brightness' | 'tilt' | 'driftSpeed' | 'cycleSpeed';
+type SliderControl = SliderComponent & { setDisplayFormat?(format: (value: number) => string): SliderComponent };
+
+// The render-only subset of the 1.13 settings API, also used by the 1.8.7 fallback.
+interface SettingRow {
+  name: string;
+  desc: string;
+  render: (setting: Setting) => void | (() => void);
+}
+
+type PresetChange = { index: number; message: string };
+type Binding = (settings: Settings, preset?: PresetChange) => void;
+type AddRow = (name: string, desc: string, build: (setting: Setting, bind: (sync: Binding) => void) => void) => void;
+
+function displayOptions(s: Settings) {
+  const system = s.trigger === 'system';
+  const leave = s.trigger === 'leave';
+  const scope = system ? 'all' : leave ? 'workspace' : s.scope;
+  const backdrop = scope === 'all' ? 'space' : s.background;
+  return { system, leave, scope, backdrop };
+}
 
 export class HorizonTab extends PluginSettingTab {
   private readonly horizon: HorizonPlugin;
+  private readonly bindings = new Set<Binding>();
 
   constructor(plugin: HorizonPlugin) {
     super(plugin.app, plugin);
     this.horizon = plugin;
   }
 
+  // Before 1.13 the host calls display() instead of rendering the definitions.
   display(): void {
-    const plugin = this.horizon;
+    this.bindings.clear();
     this.containerEl.empty();
-    const root = this.containerEl.createDiv({ cls: 'eh-settings' });
-    const row = (name: string, desc = '') => new Setting(root).setName(name).setDesc(desc);
-    const heading = (name: string) => row(name).setHeading();
-
-    // Keep focus and scroll position when applying a preset or changing a dependency.
-    const bindings: ((s: Settings) => void)[] = [];
-    const refresh = () => bindings.forEach(bind => bind(plugin.settings));
-    const apply = (patch: Partial<Settings>) => {
-      void plugin.update(patch);
-      refresh();
-    };
-
-    const preview = row('黑洞屏保').setClass('eh-preview')
-      .addButton(button => button.setButtonText('立即预览').setCta().onClick(() => plugin.preview()));
-    preview.descEl.setAttribute('aria-live', 'polite');
-
-    const builtIns = row('内置场景', '切换预设时保留触发方式和覆盖范围。').setClass('eh-presets');
-    for (const { name, scene } of BUILT_INS) {
-      builtIns.addButton(button => {
-        button.setButtonText(name).onClick(() => apply(scene));
-        const keys = Object.keys(scene) as (keyof Scene)[];
-        bindings.push(s => button.buttonEl.setAttribute('aria-pressed', String(keys.every(k => scene[k] === s[k]))));
-      });
+    const root = this.containerEl.createDiv();
+    for (const { name, desc, render } of this.getSettingDefinitions()) {
+      render(new Setting(root).setName(name).setDesc(desc));
     }
-    this.customPresets(root, apply);
+  }
+
+  hide(): void {
+    this.bindings.clear();
+    super.hide();
+  }
+
+  // Update mounted controls in place so changes never reset focus or scroll position.
+  private apply(patch: Partial<Settings>, preset?: PresetChange): void {
+    void this.horizon.update(patch);
+    for (const sync of this.bindings) sync(this.horizon.settings, preset);
+  }
+
+  getSettingDefinitions(): SettingRow[] {
+    const plugin = this.horizon;
+    const rows: SettingRow[] = [];
+    const row: AddRow = (name, desc, build) => {
+      const render = (setting: Setting) => {
+        (setting.settingEl.parentElement ?? this.containerEl).classList.add('eh-settings');
+        const mounted: Binding[] = [];
+        build(setting, sync => {
+          sync(plugin.settings);
+          mounted.push(sync);
+          this.bindings.add(sync);
+        });
+        // Older hosts don't consistently label controls, including the native color input.
+        const control = setting.controlEl.querySelector<HTMLElement>('input, select, .checkbox-container');
+        if (control && !control.hasAttribute('aria-label')) control.setAttribute('aria-label', name);
+        if (mounted.length) return () => { for (const sync of mounted) this.bindings.delete(sync); };
+      };
+      rows.push({ name, desc, render });
+    };
+    const heading = (name: string) => row(name, '', setting => { setting.setHeading(); });
+
+    row('黑洞屏保', '', (preview, bind) => {
+      preview.setClass('eh-preview').addButton(button => button.setButtonText('立即预览').setCta().onClick(() => plugin.preview()));
+      preview.descEl.setAttribute('aria-live', 'polite');
+      bind(s => {
+        const { scope, backdrop } = displayOptions(s);
+        const summary = `${scopes[scope]} · ${backgrounds[backdrop]}。离开电脑时，请使用系统锁屏。`;
+        if (preview.descEl.textContent !== summary) preview.setDesc(summary);
+      });
+    });
+
+    row('内置场景', '切换预设时保留触发方式和覆盖范围。', (builtIns, bind) => {
+      builtIns.setClass('eh-presets');
+      for (const { name, scene } of BUILT_INS) {
+        builtIns.addButton(button => {
+          button.setButtonText(name).onClick(() => this.apply(scene));
+          const keys = Object.keys(scene) as (keyof Scene)[];
+          bind(s => button.buttonEl.setAttribute('aria-pressed', String(keys.every(k => scene[k] === s[k]))));
+        });
+      }
+    });
+    this.customPresets(row);
 
     heading('触发与显示');
-    const trigger = row('触发方式');
-    trigger.addDropdown(menu => {
-      menu.addOptions({ idle: 'Obsidian 空闲', leave: '鼠标离开窗口', system: '系统空闲', manual: '仅手动' })
-        .onChange(value => apply({ trigger: value as Settings['trigger'] }));
-      bindings.push(s => {
+    row('触发方式', '', (trigger, bind) => {
+      trigger.setClass('eh-select');
+      const menu = new DropdownComponent(trigger.controlEl)
+        .addOptions({ idle: 'Obsidian 空闲', leave: '鼠标离开窗口', system: '系统空闲', manual: '仅手动' })
+        .onChange(value => this.apply({ trigger: value as Settings['trigger'] }));
+      bind(s => {
         menu.setValue(s.trigger);
         trigger.setDesc({
           idle: '在 Obsidian 中停止操作后开始计时。',
@@ -60,8 +117,9 @@ export class HorizonTab extends PluginSettingTab {
       });
     });
 
-    const delay = row('触发延迟').setClass('eh-delay');
-    delay.addText(field => {
+    row('触发延迟', '', (delay, bind) => {
+      delay.setClass('eh-delay');
+      const field = new TextComponent(delay.controlEl);
       const input = field.inputEl;
       input.type = 'number';
       input.min = '0';
@@ -70,13 +128,13 @@ export class HorizonTab extends PluginSettingTab {
       input.addEventListener('change', () => {
         const seconds = input.value === '' ? plugin.settings.delay : Math.max(0, Math.min(3600, input.valueAsNumber));
         field.setValue(String(seconds));
-        if (seconds !== plugin.settings.delay) void plugin.update({ delay: seconds });
+        if (seconds !== plugin.settings.delay) this.apply({ delay: seconds });
       });
       input.addEventListener('keydown', event => {
         if (event.key === 'Enter') input.blur();
       });
       delay.controlEl.createSpan({ text: '秒' });
-      bindings.push(s => {
+      bind(s => {
         delay.settingEl.hidden = s.trigger === 'manual';
         field.setValue(String(s.delay));
         delay.setDesc({
@@ -86,71 +144,79 @@ export class HorizonTab extends PluginSettingTab {
       });
     });
 
-    row('启动快捷键', `「${startCommand}」的快捷键默认留空。`)
-      .addButton(button => button.setButtonText('设置快捷键').onClick(() => this.openHotkeySettings()));
-
-    const coverage = row('覆盖范围');
-    const scopeMenu = new DropdownComponent(coverage.controlEl).addOptions(scopes)
-      .onChange(value => apply({ scope: value as Settings['scope'] }));
-    const background = row('背景');
-    const backdropMenu = new DropdownComponent(background.controlEl).addOptions(backgrounds)
-      .onChange(value => apply({ background: value as Scene['background'] }));
-    const privacy = 'Obsidian 窗口截图仅在本机内存中使用。';
-    bindings.push(s => {
-      const system = s.trigger === 'system';
-      const leave = s.trigger === 'leave';
-      const scope = system ? 'all' : leave ? 'workspace' : s.scope;
-      const backdrop = scope === 'all' ? 'space' : s.background;
-      scopeMenu.setValue(scope).setDisabled(system || leave);
-      backdropMenu.setValue(backdrop).setDisabled(scope === 'all');
-      coverage.setDesc(system ? '系统空闲时覆盖所有显示器。' : leave ? '鼠标离开时仅覆盖 Obsidian 窗口。' : {
-        workspace: '在每个 Obsidian 窗口内播放，保留窗口大小。',
-        screen: 'Obsidian 位于前台时，切换到全屏播放。',
-        all: '在每台显示器上全屏播放，遮住其他应用。',
-      }[scope]);
-      background.setDesc(scope === 'all' ? '所有显示器统一使用本机生成的星空背景。' : {
-        notes: `始终以当前笔记为背景。${privacy}`,
-        fade: `笔记显示 30 秒后，用 8 秒渐隐为星空。${privacy}`,
-        space: '星空背景完全由本机生成。',
-      }[backdrop]);
-      const summary = `${scopes[scope]} · ${backgrounds[backdrop]}。离开电脑时，请使用系统锁屏。`;
-      if (preview.descEl.textContent !== summary) preview.setDesc(summary);
+    row('启动快捷键', `「${startCommand}」的快捷键默认留空。`, setting => {
+      setting.addButton(button => button.setButtonText('设置快捷键').onClick(() => this.openHotkeySettings()));
     });
 
-    row('帧率上限', '降低帧率可以减少耗电。').addDropdown(menu => {
-      menu.addOptions({ 30: '30 帧/秒', 60: '60 帧/秒' }).onChange(value => apply({ fps: value === '30' ? 30 : 60 }));
-      bindings.push(s => menu.setValue(String(s.fps)));
+    row('覆盖范围', '', (coverage, bind) => {
+      coverage.setClass('eh-select');
+      const menu = new DropdownComponent(coverage.controlEl).addOptions(scopes)
+        .onChange(value => this.apply({ scope: value as Settings['scope'] }));
+      bind(s => {
+        const { system, leave, scope } = displayOptions(s);
+        menu.setValue(scope).setDisabled(system || leave);
+        coverage.setDesc(system ? '系统空闲时覆盖所有显示器。' : leave ? '鼠标离开时仅覆盖 Obsidian 窗口。' : {
+          workspace: '在每个 Obsidian 窗口内播放，保留窗口大小。',
+          screen: 'Obsidian 位于前台时，切换到全屏播放。',
+          all: '在每台显示器上全屏播放，遮住其他应用。',
+        }[scope]);
+      });
+    });
+    row('背景', '', (background, bind) => {
+      background.setClass('eh-select');
+      const privacy = 'Obsidian 窗口截图仅在本机内存中使用。';
+      const menu = new DropdownComponent(background.controlEl).addOptions(backgrounds)
+        .onChange(value => this.apply({ background: value as Scene['background'] }));
+      bind(s => {
+        const { scope, backdrop } = displayOptions(s);
+        menu.setValue(backdrop).setDisabled(scope === 'all');
+        background.setDesc(scope === 'all' ? '所有显示器统一使用本机生成的星空背景。' : {
+          notes: `始终以当前笔记为背景。${privacy}`,
+          fade: `笔记显示 30 秒后，用 8 秒渐隐为星空。${privacy}`,
+          space: '星空背景完全由本机生成。',
+        }[backdrop]);
+      });
+    });
+
+    row('帧率上限', '降低帧率可以减少耗电。', (setting, bind) => {
+      setting.setClass('eh-select');
+      const menu = new DropdownComponent(setting.controlEl).addOptions({ 30: '30 帧/秒', 60: '60 帧/秒' })
+        .onChange(value => this.apply({ fps: value === '30' ? 30 : 60 }));
+      bind(s => { menu.setValue(String(s.fps)); });
     });
 
     const toggle = (key: 'gradient' | 'cycle', name: string, desc: string) => {
-      row(name, desc).addToggle(control => {
-        control.onChange(value => apply({ [key]: value }));
-        bindings.push(s => control.setValue(s[key]));
+      row(name, desc, (setting, bind) => {
+        setting.addToggle(control => {
+          control.onChange(value => this.apply({ [key]: value }));
+          bind(s => { control.setValue(s[key]); });
+        });
       });
     };
     const slider = (key: SliderKey, name: string, desc: string, min: number, max: number, step: number,
       format: (value: number) => string, enabled: (s: Settings) => boolean = () => true) => {
-      const setting = row(name, desc).setClass('eh-range');
-      setting.addSlider(control => {
-        control.setLimits(min, max, step).setInstant(false);
-        // Obsidian 1.13+ already renders the value next to the slider.
-        let label: HTMLElement | undefined;
-        if ('setDisplayFormat' in control && typeof control.setDisplayFormat === 'function') {
-          control.setDisplayFormat(format);
-        } else {
-          label = setting.controlEl.createSpan({ cls: 'eh-value' });
-          setting.controlEl.prepend(label);
-        }
-        const show = (value: number) => {
-          const text = format(value);
-          if (label) label.setText(text);
-          control.sliderEl.setAttribute('aria-valuetext', text);
-        };
-        control.sliderEl.addEventListener('input', () => show(control.getValue()));
-        control.onChange(value => apply({ [key]: value }));
-        bindings.push(s => {
-          control.setValue(s[key]).setDisabled(!enabled(s));
-          show(s[key]);
+      row(name, desc, (setting, bind) => {
+        setting.setClass('eh-range').addSlider((control: SliderControl) => {
+          control.setLimits(min, max, step).setInstant(false);
+          // Obsidian 1.13+ already renders the value next to the slider.
+          let label: HTMLElement | undefined;
+          if (typeof control.setDisplayFormat === 'function') {
+            control.setDisplayFormat(format);
+          } else {
+            label = setting.controlEl.createSpan({ cls: 'eh-value' });
+            setting.controlEl.prepend(label);
+          }
+          const show = (value: number) => {
+            const text = format(value);
+            if (label) label.setText(text);
+            control.sliderEl.setAttribute('aria-valuetext', text);
+          };
+          control.sliderEl.addEventListener('input', () => show(control.getValue()));
+          control.onChange(value => this.apply({ [key]: value }));
+          bind(s => {
+            control.setValue(s[key]).setDisabled(!enabled(s));
+            show(s[key]);
+          });
         });
       });
     };
@@ -168,13 +234,14 @@ export class HorizonTab extends PluginSettingTab {
 
     heading('颜色');
     for (const [key, name] of [['edge', '黑洞边缘色'], ['core', '黑洞中心色']] as const) {
-      const setting = row(name);
-      const hex = setting.controlEl.createSpan({ cls: 'eh-value' });
-      setting.addColorPicker(picker => {
-        picker.onChange(value => apply({ [key]: value }));
-        bindings.push(s => {
-          hex.setText(s[key].toUpperCase());
-          picker.setValue(s[key]);
+      row(name, '', (setting, bind) => {
+        const hex = setting.controlEl.createSpan({ cls: 'eh-value' });
+        setting.addColorPicker(picker => {
+          picker.onChange(value => this.apply({ [key]: value }));
+          bind(s => {
+            hex.setText(s[key].toUpperCase());
+            picker.setValue(s[key]);
+          });
         });
       });
     }
@@ -182,18 +249,13 @@ export class HorizonTab extends PluginSettingTab {
     toggle('cycle', '自动变色', '边缘和中心的色相循环变化，纯黑区域保持原色。');
     slider('cycleSpeed', '变色速度', '', 0.05, 1.5, 0.01, speed, s => s.cycle);
 
-    row('恢复默认设置', '保留已保存的预设和快捷键。').setClass('eh-reset').addButton(button => {
-      button.setButtonText('重置').onClick(() => this.confirm('恢复默认设置？', '插件设置将恢复默认值，已保存的预设和快捷键会保留。',
-        '重置', () => apply({ ...DEFAULTS, presets: plugin.settings.presets })));
+    row('恢复默认设置', '保留已保存的预设和快捷键。', setting => {
+      setting.setClass('eh-reset').addButton(button => {
+        button.setButtonText('重置').onClick(() => this.confirm('恢复默认设置？', '插件设置将恢复默认值，已保存的预设和快捷键会保留。',
+          '重置', () => this.apply({ ...DEFAULTS, presets: plugin.settings.presets })));
+      });
     });
-
-    // Older hosts don't consistently label controls, including the native color input.
-    for (const item of root.querySelectorAll<HTMLElement>('.setting-item')) {
-      const control = item.querySelector<HTMLElement>('input, select, .checkbox-container');
-      const name = item.querySelector('.setting-item-name')?.textContent;
-      if (control && name && !control.hasAttribute('aria-label')) control.setAttribute('aria-label', name);
-    }
-    refresh();
+    return rows;
   }
 
   private openHotkeySettings(): void {
@@ -209,65 +271,71 @@ export class HorizonTab extends PluginSettingTab {
     new Notice(`请在「设置 → 快捷键」中搜索「${startCommand}」。`);
   }
 
-  private customPresets(root: HTMLElement, apply: (patch: Partial<Settings>) => void): void {
+  private customPresets(row: AddRow): void {
     const plugin = this.horizon;
-    const save = new Setting(root).setName('保存当前场景').setClass('eh-presets');
-    const field = new TextComponent(save.controlEl).setPlaceholder('预设名称');
-    field.inputEl.maxLength = 32;
-    field.inputEl.setAttribute('aria-label', '预设名称');
-    save.descEl.setAttribute('aria-live', 'polite');
-
-    const saved = new Setting(root).setName('我的预设').setClass('eh-presets');
-    const choices = new DropdownComponent(saved.controlEl);
-    const list = (index: number) => {
-      const { presets } = plugin.settings;
-      saved.settingEl.hidden = presets.length === 0;
-      choices.selectEl.empty();
-      presets.forEach(({ name }, i) => choices.addOption(String(i), name));
-      choices.selectEl.selectedIndex = Math.min(index, presets.length - 1);
-    };
-    list(0);
-
-    const store = () => {
-      const name = field.getValue().trim();
-      const { presets } = plugin.settings;
-      if (!name || [...BUILT_INS, ...presets].some(preset => preset.name === name)) {
-        save.setDesc(name ? '名称已被使用，请换一个名称。' : '请先输入预设名称。');
-        field.inputEl.setAttribute('aria-invalid', 'true');
-        field.inputEl.focus();
-        return;
-      }
-      void plugin.update({ presets: [...presets, { name, scene: readScene(plugin.settings) }] });
-      list(presets.length);
-      field.setValue('');
-      save.setDesc(`已添加「${name}」。`);
-    };
-    field.onChange(() => {
-      field.inputEl.removeAttribute('aria-invalid');
-      save.setDesc('');
-    });
-    field.inputEl.addEventListener('keydown', event => {
-      if (event.key === 'Enter' && !event.isComposing) {
-        event.preventDefault();
-        store();
-      }
-    });
-    save.addButton(button => button.setButtonText('保存').onClick(store));
-    saved.addButton(button => button.setButtonText('载入').onClick(() => {
-      const preset = plugin.settings.presets[choices.selectEl.selectedIndex];
-      apply(preset.scene);
-      save.setDesc(`已载入「${preset.name}」。`);
-    }));
-    saved.addButton(button => button.setButtonText('删除').onClick(() => {
-      const index = choices.selectEl.selectedIndex;
-      const { presets } = plugin.settings;
-      this.confirm('删除预设？', `将永久删除「${presets[index].name}」，保留当前画面设置。`, '删除', () => {
-        void plugin.update({ presets: presets.filter((_, i) => i !== index) });
-        list(index);
-        save.setDesc('已删除预设。');
-        if (saved.settingEl.hidden) field.inputEl.focus();
+    row('保存当前场景', '', (save, bind) => {
+      save.setClass('eh-presets');
+      const field = new TextComponent(save.controlEl).setPlaceholder('预设名称');
+      field.inputEl.maxLength = 32;
+      field.inputEl.setAttribute('aria-label', '预设名称');
+      save.descEl.setAttribute('aria-live', 'polite');
+      bind(({ presets }, change) => {
+        if (!change) return;
+        save.setDesc(change.message);
+        if (!presets.length) field.inputEl.focus();
       });
-    }));
+
+      const store = () => {
+        const name = field.getValue().trim();
+        const { presets } = plugin.settings;
+        if (!name || [...BUILT_INS, ...presets].some(preset => preset.name === name)) {
+          save.setDesc(name ? '名称已被使用，请换一个名称。' : '请先输入预设名称。');
+          field.inputEl.setAttribute('aria-invalid', 'true');
+          field.inputEl.focus();
+          return;
+        }
+        field.setValue('');
+        this.apply({ presets: [...presets, { name, scene: readScene(plugin.settings) }] },
+          { index: presets.length, message: `已添加「${name}」。` });
+      };
+      field.onChange(() => {
+        field.inputEl.removeAttribute('aria-invalid');
+        save.setDesc('');
+      });
+      field.inputEl.addEventListener('keydown', event => {
+        if (event.key === 'Enter' && !event.isComposing) {
+          event.preventDefault();
+          store();
+        }
+      });
+      save.addButton(button => button.setButtonText('保存').onClick(store));
+    });
+    row('我的预设', '', (saved, bind) => {
+      saved.setClass('eh-presets').setClass('eh-select');
+      const choices = new DropdownComponent(saved.controlEl);
+      let previous: Settings['presets'] | undefined;
+      bind(({ presets }, change) => {
+        if (previous === presets) return;
+        previous = presets;
+        saved.settingEl.hidden = presets.length === 0;
+        choices.selectEl.empty();
+        presets.forEach(({ name }, i) => { choices.addOption(String(i), name); });
+        choices.selectEl.selectedIndex = Math.min(change?.index ?? 0, presets.length - 1);
+      });
+      saved.addButton(button => button.setButtonText('载入').onClick(() => {
+        const index = choices.selectEl.selectedIndex;
+        const preset = plugin.settings.presets[index];
+        if (preset) this.apply(preset.scene, { index, message: `已载入「${preset.name}」。` });
+      }));
+      saved.addButton(button => button.setButtonText('删除').onClick(() => {
+        const index = choices.selectEl.selectedIndex;
+        const { presets } = plugin.settings;
+        if (!presets[index]) return;
+        this.confirm('删除预设？', `将永久删除「${presets[index].name}」，保留当前画面设置。`, '删除', () => {
+          this.apply({ presets: presets.filter((_, i) => i !== index) }, { index, message: '已删除预设。' });
+        });
+      }));
+    });
   }
 
   private confirm(title: string, description: string, action: string, accept: () => void): void {

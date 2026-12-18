@@ -5,10 +5,8 @@ import type { Scene } from './settings';
 export interface Snapshot { width: number; height: number; pixels: Uint8Array }
 
 // Paint one atlas per activation, not thousands of particles on every frame.
-function starAtlas(doc: Document) {
-  const atlas = doc.createElement('canvas');
-  atlas.width = 2048;
-  atlas.height = 1536;
+function starAtlas() {
+  const atlas = new OffscreenCanvas(2048, 1536);
   const ctx = atlas.getContext('2d')!;
   ctx.fillStyle = '#020309';
   ctx.fillRect(0, 0, atlas.width, atlas.height);
@@ -56,7 +54,7 @@ export function animate(canvas: HTMLCanvasElement, scene: Scene, fps: 30 | 60,
   });
   if (!gl) throw new Error('请开启硬件加速并确认设备支持 WebGL 2。');
   const context = gl.getExtension('WEBGL_lose_context');
-  const program = gl.createProgram()!;
+  const program = gl.createProgram();
   for (const [type, code] of [[gl.VERTEX_SHADER, vertex], [gl.FRAGMENT_SHADER, shader]] as const) {
     const part = gl.createShader(type)!;
     gl.shaderSource(part, code);
@@ -100,7 +98,7 @@ export function animate(canvas: HTMLCanvasElement, scene: Scene, fps: 30 | 60,
       gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
       gl.generateMipmap(gl.TEXTURE_2D);
     } else if (unit === 1 && (!hasPage || scene.background === 'fade')) {
-      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, starAtlas(doc));
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, starAtlas());
     } else {
       gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
     }
