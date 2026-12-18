@@ -1,7 +1,7 @@
 {
   "id": "event-horizon-screensaver",
   "name": "Event Horizon Screensaver",
-  "version": "0.0.2",
+  "version": "0.0.3",
   "minAppVersion": "1.8.7",
   "description": "Watch a black hole bend your notes or drift across a star field. Start the screensaver on idle or with a hotkey, in a window or across multiple displays.",
   "author": "Event Horizon contributors",

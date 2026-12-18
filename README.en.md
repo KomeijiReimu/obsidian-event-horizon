@@ -10,7 +10,7 @@ Event Horizon Screensaver brings a drifting black hole to Obsidian desktop. As i
 
 Requires Obsidian desktop 1.8.7 or later and WebGL 2.
 
-1. Download [event-horizon-screensaver-0.0.2.zip](https://github.com/KomeijiReimu/obsidian-event-horizon/releases/download/0.0.2/event-horizon-screensaver-0.0.2.zip) and extract it into your vault’s `.obsidian/plugins/` folder. The entry point should be `.obsidian/plugins/event-horizon-screensaver/main.js`.
+1. Download [event-horizon-screensaver-0.0.3.zip](https://github.com/KomeijiReimu/obsidian-event-horizon/releases/download/0.0.3/event-horizon-screensaver-0.0.3.zip) and extract it into your vault’s `.obsidian/plugins/` folder. The entry point should be `.obsidian/plugins/event-horizon-screensaver/main.js`.
 2. Reload Obsidian and enable **Event Horizon Screensaver** in **Settings → Community plugins**.
 3. Open a note and run **Event Horizon Screensaver: 启动黑洞屏保** (Start screensaver) from the command palette. Move the mouse to watch the black hole shrink away, or press `Esc`, click, or scroll to exit immediately.
 
