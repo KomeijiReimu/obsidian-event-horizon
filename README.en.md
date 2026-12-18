@@ -1,0 +1,55 @@
+# Event Horizon · Black Hole Screensaver
+
+[简体中文](README.md) · English
+
+Event Horizon is a screensaver for Obsidian desktop. As a black hole drifts across your workspace, text, images, and pane dividers bend around its glowing ring. Keep your notes in view or let them fade into a field of stars.
+
+![A glowing ring bends text and pane dividers across a three-pane Obsidian workspace](assets/notes.webp)
+
+## Install and start
+
+Requires Obsidian desktop 1.8.7 or later and WebGL 2.
+
+1. Extract `event-horizon-0.0.1.zip` into your vault’s `.obsidian/plugins/` folder. The entry point should be `.obsidian/plugins/event-horizon/main.js`.
+2. Reload Obsidian and enable **Event Horizon** in **Settings → Community plugins**.
+3. Open a note and run **Event Horizon: 启动黑洞屏保** (Start screensaver) from the command palette. Move the mouse to watch the black hole shrink away, or press `Esc`, click, or scroll to exit immediately.
+
+**Assign a hotkey:** In **Settings → Event Horizon**, click **设置快捷键** next to **启动快捷键**. Click `+` next to **启动黑洞屏保** and press your preferred key combination. The command starts unassigned. You can also search for `Event Horizon` in **Settings → Hotkeys**.
+
+## Cover the whole display
+
+By default, the screensaver starts after 120 seconds of inactivity while Obsidian is in the foreground. It runs in each visible Obsidian window. To cover the entire display, go to **Settings → Event Horizon → 覆盖范围** (Coverage) and choose **当前显示器全屏** (Current display). For a one-time fullscreen session, run **全屏播放黑洞** from the command palette.
+
+The black hole starts at a random point and follows a crisscross path with smooth turns along the edges. Each pass reaches all four corners. On a 16:9 display with the default 9% radius and 1× speed, a full pass takes about **3 minutes 8 seconds** once the black hole reaches full size. Increase **漂移速度** (Drift speed) under **动画** (Animation) for a shorter pass.
+
+| To… | Choose… |
+| --- | --- |
+| Keep your notes visible | **背景 → 当前笔记** (Current note, the default). |
+| Fade from notes to stars | **背景 → 笔记渐隐为星空**. The eight-second fade starts after 30 seconds. |
+| Put a black hole on each monitor | **覆盖范围 → 所有显示器** (All displays). Each monitor gets its own star field. Interact with any display to dismiss them all. |
+| Start on idle with Obsidian in the background | **触发方式 → 系统空闲** (System idle). Keep Obsidian running. All displays switch to stars when the computer reaches the idle threshold. |
+| Start only on demand | **触发方式 → 仅手动** (Manual only). Use your hotkey or the command palette. |
+
+![A warm ring against a field of stars and blue-violet clouds](assets/space.webp)
+
+Choose **星环** (Halo), **琥珀** (Amber), **深空** (Deep Space), or **暮色** (Dusk). Adjust the radius, disk tilt, and colors, then name your preset under **保存当前场景** (Save current scene). Switching presets keeps your trigger, coverage, and hotkey settings.
+
+**Privacy and screen locking:** When the screensaver starts with a note background, it takes a snapshot of the Obsidian window and processes it locally in memory. Star fields are generated on your device. Use your system lock when stepping away and set a display sleep timer for longer breaks.
+
+## Build from source
+
+With Node.js 22.18+, npm, and `zip` installed, run these commands from the project root:
+
+```sh
+npm ci
+npm test
+npm run package
+```
+
+The plugin folder and ZIP are in `dist/`.
+
+## Credits and license
+
+Event Horizon is licensed under the [GNU Affero General Public License, version 3 only](LICENSE) (`AGPL-3.0-only`). The installer includes the matching source code, tests, and build scripts in `event-horizon/source.zip`.
+
+The rendering draws on [Ghostty Blackhole](https://github.com/s0xDk/ghostty-blackhole) by s13k. See [NOTICE](NOTICE) for the upstream copyright and MIT license.

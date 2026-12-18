@@ -1,0 +1,122 @@
+.eh-settings {
+  container-type: inline-size;
+  font-variant-numeric: tabular-nums;
+}
+
+.eh-settings .setting-item[hidden] {
+  display: none;
+}
+
+.eh-settings .setting-item:not(.setting-item-heading) {
+  padding-block: var(--size-4-3);
+  gap: var(--size-4-3);
+}
+
+.eh-settings .setting-item-info {
+  min-width: 0;
+  margin-inline-end: 0;
+  overflow-wrap: anywhere;
+}
+
+.eh-settings .setting-item-description {
+  line-height: 1.5;
+}
+
+.eh-settings .setting-item-control {
+  gap: var(--size-4-2);
+  max-width: 100%;
+}
+
+.eh-settings .eh-preview {
+  padding-inline: var(--size-4-4);
+  margin-block-end: var(--size-4-2);
+  background: var(--background-secondary);
+  border: 1px solid var(--background-modifier-border);
+  border-radius: var(--radius-l);
+}
+
+.eh-settings .eh-preview::before {
+  content: '';
+  flex: 0 0 1.25em;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: var(--background-primary);
+  box-shadow: 0 0 0 2px var(--interactive-accent), 0 0 10px 2px var(--background-modifier-hover);
+}
+
+.eh-settings .eh-preview .setting-item-name {
+  font-weight: var(--font-semibold);
+}
+
+.eh-settings .eh-presets .setting-item-control {
+  flex-wrap: wrap;
+}
+
+.eh-settings .eh-presets button[aria-pressed='true'] {
+  box-shadow: inset 0 0 0 2px var(--interactive-accent);
+}
+
+.eh-settings .eh-presets :is(input, select) {
+  width: 12em;
+  max-width: 100%;
+}
+
+.eh-settings .eh-delay input {
+  width: 6.5em;
+  text-align: end;
+}
+
+.eh-settings .eh-value,
+.eh-settings .eh-delay span {
+  color: var(--text-muted);
+  font-size: var(--font-ui-small);
+  white-space: nowrap;
+}
+
+.eh-settings .eh-value {
+  font-family: var(--font-monospace);
+}
+
+.eh-settings .eh-range input[type='range'] {
+  width: clamp(6rem, 23cqi, 10rem);
+}
+
+.eh-settings .eh-reset {
+  margin-block-start: var(--size-4-4);
+}
+
+.eh-settings :is(input, select, button, .checkbox-container):focus-visible {
+  outline: 2px solid var(--interactive-accent);
+  outline-offset: 3px;
+}
+
+@container (max-width: 480px) {
+  .eh-settings :is(.eh-presets, .eh-range) {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .eh-settings :is(.eh-presets, .eh-range) .setting-item-control {
+    justify-content: flex-start;
+  }
+
+  .eh-settings :is(.eh-presets, .eh-range) :is(input, select) {
+    flex: 1 1 6rem;
+    min-width: 0;
+  }
+}
+
+@container (max-width: 350px) {
+  .eh-settings .eh-preview::before {
+    display: none;
+  }
+
+  .eh-settings .setting-item:has(select) {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .eh-settings select {
+    width: 100%;
+  }
+}
