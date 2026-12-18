@@ -69,7 +69,7 @@ export function animate(canvas: HTMLCanvasElement, scene: Scene, fps: 30 | 60,
     const log = gl.getAttachedShaders(program)?.map(s => gl.getShaderInfoLog(s)).join(' ');
     const reason = gl.getProgramInfoLog(program);
     context?.loseContext();
-    console.error('Event Horizon: WebGL', reason, log);
+    console.error('Event Horizon Screensaver: WebGL', reason, log);
     throw new Error('画面初始化失败，请检查硬件加速设置。');
   }
   gl.useProgram(program);

@@ -1,6 +1,6 @@
 {
-  "name": "event-horizon",
-  "version": "0.0.1",
+  "name": "event-horizon-screensaver",
+  "version": "0.0.2",
   "private": true,
   "license": "AGPL-3.0-only",
   "type": "module",

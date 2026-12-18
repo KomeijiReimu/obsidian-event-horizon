@@ -59,7 +59,7 @@ export default class HorizonPlugin extends Plugin {
     this.systemArmed = true;
     this.schedule();
     await this.saveData(this.settings).catch(error => {
-      console.error('Event Horizon: save', error);
+      console.error('Event Horizon Screensaver: save', error);
       new Notice('保存设置失败。请检查仓库写入权限后重试。');
     });
   }
@@ -181,7 +181,7 @@ export default class HorizonPlugin extends Plugin {
     const fail = (error: unknown) => {
       if (signal.aborted) return;
       this.finish();
-      console.error('Event Horizon', error);
+      console.error('Event Horizon Screensaver', error);
       new Notice(`屏保已退出：${error instanceof Error ? error.message : String(error)}`);
     };
     try {
@@ -224,7 +224,7 @@ export default class HorizonPlugin extends Plugin {
         if (scene.background !== 'space') {
           snapshot = await capture(win).catch(error => {
             if (!signal.aborted) {
-              console.warn('Event Horizon: window capture', error);
+              console.warn('Event Horizon Screensaver: window capture', error);
               new Notice('窗口截图失败，本次使用纯星空。');
             }
             return undefined;

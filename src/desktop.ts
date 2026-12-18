@@ -103,7 +103,7 @@ export async function coverDisplays(settings: Settings, signal: AbortSignal, wak
     const config = { scene, fps: settings.fps, phase: index * 7.3 };
     await child.loadURL(url + '#' + encodeURIComponent(JSON.stringify(config)));
     if (signal.aborted) return;
-    if (child.getTitle() !== 'Event Horizon') throw new Error('显示器初始化失败，请检查 WebGL 2。');
+    if (child.getTitle() !== 'Event Horizon Screensaver') throw new Error('显示器初始化失败，请检查 WebGL 2。');
     child.once('closed', wake);
   }));
   if (signal.aborted) return;

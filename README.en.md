@@ -1,8 +1,8 @@
-# Event Horizon · Black Hole Screensaver
+# Event Horizon Screensaver
 
 [简体中文](README.md) · English
 
-Event Horizon is a screensaver for Obsidian desktop. As a black hole drifts across your workspace, text, images, and pane dividers bend around its glowing ring. Keep your notes in view or let them fade into a field of stars.
+Event Horizon Screensaver brings a drifting black hole to Obsidian desktop. As it crosses your workspace, text, images, and pane dividers bend around its glowing ring. Keep your notes in view or let them fade into a field of stars.
 
 ![A glowing ring bends text and pane dividers across a three-pane Obsidian workspace](assets/notes.webp)
 
@@ -10,15 +10,17 @@ Event Horizon is a screensaver for Obsidian desktop. As a black hole drifts acro
 
 Requires Obsidian desktop 1.8.7 or later and WebGL 2.
 
-1. Extract `event-horizon-0.0.1.zip` into your vault’s `.obsidian/plugins/` folder. The entry point should be `.obsidian/plugins/event-horizon/main.js`.
-2. Reload Obsidian and enable **Event Horizon** in **Settings → Community plugins**.
-3. Open a note and run **Event Horizon: 启动黑洞屏保** (Start screensaver) from the command palette. Move the mouse to watch the black hole shrink away, or press `Esc`, click, or scroll to exit immediately.
+1. Download [event-horizon-screensaver-0.0.2.zip](https://github.com/KomeijiReimu/obsidian-event-horizon/releases/download/0.0.2/event-horizon-screensaver-0.0.2.zip) and extract it into your vault’s `.obsidian/plugins/` folder. The entry point should be `.obsidian/plugins/event-horizon-screensaver/main.js`.
+2. Reload Obsidian and enable **Event Horizon Screensaver** in **Settings → Community plugins**.
+3. Open a note and run **Event Horizon Screensaver: 启动黑洞屏保** (Start screensaver) from the command palette. Move the mouse to watch the black hole shrink away, or press `Esc`, click, or scroll to exit immediately.
 
-**Assign a hotkey:** In **Settings → Event Horizon**, click **设置快捷键** next to **启动快捷键**. Click `+` next to **启动黑洞屏保** and press your preferred key combination. The command starts unassigned. You can also search for `Event Horizon` in **Settings → Hotkeys**.
+**Assign a hotkey:** In **Settings → Event Horizon Screensaver**, click **设置快捷键** next to **启动快捷键**. Click `+` next to **启动黑洞屏保** and press your preferred key combination. The command starts unassigned. You can also search for `Event Horizon Screensaver` in **Settings → Hotkeys**.
+
+**Upgrading from this project's 0.0.1 release:** Disable the old **Event Horizon** plugin first. To keep your presets and settings, copy `.obsidian/plugins/event-horizon/data.json` into `.obsidian/plugins/event-horizon-screensaver/` after extracting the ZIP and before enabling the new plugin. Reassign your hotkey after enabling it.
 
 ## Cover the whole display
 
-By default, the screensaver starts after 120 seconds of inactivity while Obsidian is in the foreground. It runs in each visible Obsidian window. To cover the entire display, go to **Settings → Event Horizon → 覆盖范围** (Coverage) and choose **当前显示器全屏** (Current display). For a one-time fullscreen session, run **全屏播放黑洞** from the command palette.
+By default, the screensaver starts after 120 seconds of inactivity while Obsidian is in the foreground. It runs in each visible Obsidian window. To cover the entire display, go to **Settings → Event Horizon Screensaver → 覆盖范围** (Coverage) and choose **当前显示器全屏** (Current display). For a one-time fullscreen session, run **全屏播放黑洞** from the command palette.
 
 The black hole starts at a random point and follows a crisscross path with smooth turns along the edges. Each pass reaches all four corners. On a 16:9 display with the default 9% radius and 1× speed, a full pass takes about **3 minutes 8 seconds** once the black hole reaches full size. Increase **漂移速度** (Drift speed) under **动画** (Animation) for a shorter pass.
 
@@ -50,6 +52,6 @@ The plugin folder and ZIP are in `dist/`.
 
 ## Credits and license
 
-Event Horizon is licensed under the [GNU Affero General Public License, version 3 only](LICENSE) (`AGPL-3.0-only`). The installer includes the matching source code, tests, and build scripts in `event-horizon/source.zip`.
+Event Horizon Screensaver is licensed under the [GNU Affero General Public License, version 3 only](LICENSE) (`AGPL-3.0-only`). The installer includes the matching source code, tests, and build scripts in `event-horizon-screensaver/source.zip`.
 
 The rendering draws on [Ghostty Blackhole](https://github.com/s0xDk/ghostty-blackhole) by s13k. See [NOTICE](NOTICE) for the upstream copyright and MIT license.

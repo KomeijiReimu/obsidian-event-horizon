@@ -1,12 +1,12 @@
-Event Horizon — an Obsidian screensaver
+Event Horizon Screensaver for Obsidian
 Copyright (c) 2026 Event Horizon contributors
 SPDX-License-Identifier: AGPL-3.0-only
 
-Event Horizon is free software: you can redistribute it and/or modify it
+Event Horizon Screensaver is free software: you can redistribute it and/or modify it
 under the terms of version 3 of the GNU Affero General Public License
 as published by the Free Software Foundation.
 
-Event Horizon is distributed in the hope that it will be useful, but
+Event Horizon Screensaver is distributed in the hope that it will be useful, but
 WITHOUT ANY WARRANTY; without even the implied warranty of MERCHANTABILITY
 or FITNESS FOR A PARTICULAR PURPOSE. See LICENSE for the full terms:
 https://www.gnu.org/licenses/agpl-3.0.html
@@ -15,7 +15,7 @@ Third-party notice: Ghostty Blackhole
 https://github.com/s0xDk/ghostty-blackhole
 
 The following license applies to the original Ghostty Blackhole code
-adapted for Event Horizon's rendering.
+adapted for Event Horizon Screensaver.
 
 MIT License
 

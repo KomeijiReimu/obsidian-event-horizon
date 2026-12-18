@@ -4,7 +4,7 @@ import { animate } from './render';
 const { scene, fps, phase } = JSON.parse(decodeURIComponent(location.hash.slice(1)));
 const closeDisplay = () => window.close();
 const animation = animate(document.querySelector('canvas')!, scene, fps, undefined, phase, closeDisplay);
-document.title = 'Event Horizon';
+document.title = 'Event Horizon Screensaver';
 window.addEventListener('pagehide', animation.stop, { once: true });
 for (const event of ['keydown', 'pointerdown', 'wheel', 'touchstart']) {
   window.addEventListener(event, closeDisplay, { once: true });
