@@ -14,29 +14,37 @@ Requires Obsidian desktop 1.8.7 or later and WebGL 2.
 2. Reload Obsidian and enable **Event Horizon Screensaver** in **Settings → Community plugins**.
 3. Open a note and run **Event Horizon Screensaver: 启动黑洞屏保** (Start screensaver) from the command palette. Move the mouse to watch the black hole shrink away, or press `Esc`, click, or scroll to exit immediately.
 
-**Assign a hotkey:** In **Settings → Event Horizon Screensaver**, click **设置快捷键** next to **启动快捷键**. Click `+` next to **启动黑洞屏保** and press your preferred key combination. The command starts unassigned. You can also search for `Event Horizon Screensaver` in **Settings → Hotkeys**.
+**Assign a hotkey:** The start command has no default shortcut. In **Settings → Hotkeys**, search for `Event Horizon Screensaver`, click `+` next to **启动黑洞屏保**, and press your preferred key combination.
 
-**Upgrading from this project's 0.0.1 release:** Disable the old **Event Horizon** plugin first. To keep your presets and settings, copy `.obsidian/plugins/event-horizon/data.json` into `.obsidian/plugins/event-horizon-screensaver/` after extracting the ZIP and before enabling the new plugin. Reassign your hotkey after enabling it.
+## When to start
 
-## Cover the whole display
+In **Settings → Event Horizon Screensaver**, choose **触发方式** (Trigger) and set **触发延迟** (Delay) for automatic starts. Click **立即预览** (Preview now) to see the effect right away.
 
-By default, the screensaver starts after 120 seconds of inactivity while Obsidian is in the foreground. It runs in each visible Obsidian window. To cover the entire display, go to **Settings → Event Horizon Screensaver → 覆盖范围** (Coverage) and choose **当前显示器全屏** (Current display). For a one-time fullscreen session, run **全屏播放黑洞** from the command palette.
+| Trigger | When the screensaver starts |
+| --- | --- |
+| Obsidian 空闲 (Obsidian idle, default) | The timer starts when you stop interacting with Obsidian while it’s in the foreground. The default delay is 120 seconds. |
+| 鼠标离开窗口 (Mouse leaves window) | The timer starts when the pointer leaves the window. Set the delay to 0 for an immediate start. Only Obsidian windows are covered, so you can keep using other apps. |
+| 系统空闲 (System idle) | When the computer has been idle for the configured delay (minimum 15 seconds). All displays show stars, even with Obsidian running in the background. |
+| 仅手动 (Manual only) | Use the command palette, a hotkey, or **立即预览** (Preview now). |
+
+## Windows, fullscreen, and multiple displays
+
+By default, the screensaver runs inside each visible Obsidian window. With **Obsidian 空闲** or **仅手动** selected, you can change **覆盖范围** (Coverage):
+
+- **当前显示器全屏** (Current display): The active Obsidian window goes fullscreen. For a one-time fullscreen session, run **全屏播放黑洞** from the command palette.
+- **所有显示器** (All displays): Each monitor gets its own star field. Interact with any display to dismiss them all.
 
 The black hole starts at a random point and follows a crisscross path with smooth turns along the edges. Each pass reaches all four corners. On a 16:9 display with the default 9% radius and 1× speed, a full pass takes about **3 minutes 8 seconds** once the black hole reaches full size. Increase **漂移速度** (Drift speed) under **动画** (Animation) for a shorter pass.
 
-| To… | Choose… |
-| --- | --- |
-| Keep your notes visible | **背景 → 当前笔记** (Current note, the default). |
-| Fade from notes to stars | **背景 → 笔记渐隐为星空**. The eight-second fade starts after 30 seconds. |
-| Put a black hole on each monitor | **覆盖范围 → 所有显示器** (All displays). Each monitor gets its own star field. Interact with any display to dismiss them all. |
-| Start on idle with Obsidian in the background | **触发方式 → 系统空闲** (System idle). Keep Obsidian running. All displays switch to stars when the computer reaches the idle threshold. |
-| Start only on demand | **触发方式 → 仅手动** (Manual only). Use your hotkey or the command palette. |
+## Backgrounds and presets
+
+In a window or on the current display, **背景** (Background) defaults to **当前笔记** (Current note). Choose **笔记渐隐为星空** to fade from notes to stars over eight seconds, starting 30 seconds into playback. Choose **纯星空** to show stars from the start.
 
 ![A warm ring against a field of stars and blue-violet clouds](assets/space.webp)
 
-Choose **星环** (Halo), **琥珀** (Amber), **深空** (Deep Space), or **暮色** (Dusk). Adjust the radius, disk tilt, and colors, then name your preset under **保存当前场景** (Save current scene). Switching presets keeps your trigger, coverage, and hotkey settings.
+Choose **星环** (Halo), **琥珀** (Amber), **深空** (Deep Space), or **暮色** (Dusk). Adjust the radius, disk tilt, and colors. Enter a preset name under **保存当前场景** (Save current scene) and click **保存** (Save). Switching presets keeps your trigger, coverage, and hotkey settings.
 
-**Privacy and screen locking:** When the screensaver starts with a note background, it takes a snapshot of the Obsidian window and processes it locally in memory. Star fields are generated on your device. Use your system lock when stepping away and set a display sleep timer for longer breaks.
+**Privacy and screen locking:** When the screensaver starts with a note background, it takes a snapshot of the Obsidian window and processes it locally in memory. Star fields are generated on your device. Lock your computer when you step away.
 
 ## Build from source
 
