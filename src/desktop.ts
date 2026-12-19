@@ -1,6 +1,6 @@
 import { Platform } from 'obsidian';
 import { readScene, type Scene, type Settings } from './settings';
-import type { Snapshot } from './render';
+import { ScreensaverError, type Snapshot } from './render';
 
 export interface DisplayConfig { scene: Scene; fps: Settings['fps']; phase: number }
 
@@ -52,7 +52,7 @@ export async function capture(win: Window): Promise<Snapshot> {
 
 export async function fullscreen(win: Window, signal: AbortSignal, wake: () => void) {
   const host = desktop(win)?.getCurrentWindow();
-  if (!host?.isFocused()) throw new Error('请先聚焦要全屏的 Obsidian 窗口。');
+  if (!host?.isFocused()) throw new ScreensaverError('请切换到要全屏播放的 Obsidian 窗口后重试。');
   if (host.isFullScreen()) return;
   // On macOS entering a Space is asynchronous. Capture only after the resize,
   // and relinquish just the fullscreen state this activation acquired.
@@ -64,7 +64,7 @@ export async function fullscreen(win: Window, signal: AbortSignal, wake: () => v
     };
     const timeout = window.setTimeout(() => {
       if (!host.isDestroyed() && host.isFullScreen()) done();
-      else reject(new Error('进入全屏超时，请重试。'));
+      else reject(new ScreensaverError('切换全屏超时，请重试。'));
     }, 1800);
     signal.addEventListener('abort', () => {
       done();
@@ -82,9 +82,9 @@ export async function fullscreen(win: Window, signal: AbortSignal, wake: () => v
 export async function coverDisplays(settings: Settings, signal: AbortSignal, wake: () => void,
   trigger: Settings['trigger'], foreground?: Window) {
   const remote = desktop(window);
-  if (!remote?.BrowserWindow || !remote.screen) throw new Error('请使用 Obsidian 桌面版开启多屏屏保。');
+  if (!remote?.BrowserWindow || !remote.screen) throw new ScreensaverError('多屏播放不可用，请改用窗口模式。');
   const displays = remote.screen.getAllDisplays();
-  if (!displays.length) throw new Error('请检查显示器连接后重试。');
+  if (!displays.length) throw new ScreensaverError('未检测到显示器。请检查连接后重试。');
   const children: NativeWindow[] = [];
   signal.addEventListener('abort', () => {
     for (const child of children) {
@@ -94,7 +94,7 @@ export async function coverDisplays(settings: Settings, signal: AbortSignal, wak
   const html = `<!doctype html><meta charset="utf-8">
     <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'">
     <style>body{margin:0;background:black;cursor:none;overflow:hidden}canvas{display:block;width:100vw;height:100vh;animation:appear .8s ease-out}@keyframes appear{from{opacity:0}}</style>
-    <canvas></canvas><script>${__DISPLAY_SCRIPT__}</script>`;
+    <canvas aria-label="黑洞屏保，按 Esc 或移动鼠标退出"></canvas><script>${__DISPLAY_SCRIPT__}</script>`;
   const url = 'data:text/html;charset=utf-8,' + encodeURIComponent(html);
   const scene = readScene({ ...settings, background: 'space' });
   await Promise.all(displays.map(async ({ bounds }, index) => {
@@ -111,7 +111,7 @@ export async function coverDisplays(settings: Settings, signal: AbortSignal, wak
     const config: DisplayConfig = { scene, fps: settings.fps, phase: index * 7.3 };
     await child.loadURL(url + '#' + encodeURIComponent(JSON.stringify(config)));
     if (signal.aborted) return;
-    if (child.getTitle() !== 'Event Horizon Screensaver') throw new Error('显示器初始化失败，请检查 WebGL 2。');
+    if (child.getTitle() !== 'Event Horizon Screensaver') throw new ScreensaverError('无法在所有显示器上启动屏保，请重试。');
     child.once('closed', wake);
   }));
   if (signal.aborted) return;

@@ -10,7 +10,7 @@ Event Horizon Screensaver 是一款 Obsidian 桌面端屏保。黑洞掠过笔�
 
 需要 Obsidian 桌面版 1.8.7 或更高版本，以及支持 WebGL 2 的设备。
 
-1. 下载 [event-horizon-screensaver-0.0.3.zip](https://github.com/KomeijiReimu/obsidian-event-horizon/releases/download/0.0.3/event-horizon-screensaver-0.0.3.zip)，解压到笔记仓库的 `.obsidian/plugins/` 目录。解压后应能看到 `.obsidian/plugins/event-horizon-screensaver/main.js`。
+1. 下载 [event-horizon-screensaver-0.0.4.zip](https://github.com/KomeijiReimu/obsidian-event-horizon/releases/download/0.0.4/event-horizon-screensaver-0.0.4.zip)，解压到笔记仓库的 `.obsidian/plugins/` 目录。解压后应能看到 `.obsidian/plugins/event-horizon-screensaver/main.js`。
 2. 重新加载 Obsidian，在 **设置 → 第三方插件** 中启用 **Event Horizon Screensaver**。
 3. 打开一篇笔记，从命令面板运行 **Event Horizon Screensaver: 启动黑洞屏保**。移动鼠标，黑洞会收缩消失；按 `Esc`、点击或滚动可立即退出。
 

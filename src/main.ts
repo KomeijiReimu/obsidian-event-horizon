@@ -1,6 +1,6 @@
 import { Notice, Plugin, type App } from 'obsidian';
 import { capture, coverDisplays, desktop, fullscreen } from './desktop';
-import { animate, type Snapshot } from './render';
+import { animate, ScreensaverError, type Snapshot } from './render';
 import { DEFAULTS, readSettings, type Settings } from './settings';
 import { HorizonTab } from './settings-tab';
 
@@ -61,7 +61,7 @@ export default class HorizonPlugin extends Plugin {
     this.schedule();
     await this.saveData(this.settings).catch(error => {
       console.error('Event Horizon Screensaver: save', error);
-      new Notice('保存设置失败。请检查仓库写入权限后重试。');
+      new Notice('屏保设置保存失败。重新加载插件后，本次更改可能会丢失。');
     });
   }
 
@@ -141,7 +141,7 @@ export default class HorizonPlugin extends Plugin {
     if (trigger === 'system') {
       const monitor = desktop(window)?.powerMonitor;
       if (!monitor) {
-        new Notice('请将触发方式改为「Obsidian 空闲」，使用窗口内的活动计时。');
+        new Notice('无法检测系统空闲时间。请将触发方式改为「Obsidian 空闲」。');
         return;
       }
       const check = () => {
@@ -183,7 +183,7 @@ export default class HorizonPlugin extends Plugin {
       if (signal.aborted) return;
       this.finish();
       console.error('Event Horizon Screensaver', error);
-      new Notice(`屏保已退出：${error instanceof Error ? error.message : String(error)}`);
+      new Notice(error instanceof ScreensaverError ? error.message : '屏保播放失败，请重试。');
     };
     try {
       // Install a transparent hit target *before* waiting for the palette or
@@ -210,7 +210,7 @@ export default class HorizonPlugin extends Plugin {
       const windows = [...canvases.keys()];
       if (scope === 'screen') {
         const active = windows.find(win => win.document.hasFocus());
-        if (!active) throw new Error('请先聚焦 Obsidian 窗口。');
+        if (!active) throw new ScreensaverError('请切换到要全屏播放的 Obsidian 窗口后重试。');
         for (const [win, canvas] of canvases) if (win !== active) canvas.remove();
         await fullscreen(active, signal, wake);
         if (signal.aborted) return;
@@ -224,7 +224,7 @@ export default class HorizonPlugin extends Plugin {
           snapshot = await capture(win).catch(error => {
             if (!signal.aborted) {
               console.warn('Event Horizon Screensaver: window capture', error);
-              new Notice('窗口截图失败，本次使用纯星空。');
+              new Notice('无法截取窗口画面，本次改用纯星空。');
             }
             return undefined;
           });

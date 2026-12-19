@@ -4,6 +4,9 @@ import type { Scene } from './settings';
 
 export interface Snapshot { width: number; height: number; pixels: Uint8Array }
 
+// Only messages written for the screensaver UI can be shown in a Notice.
+export class ScreensaverError extends Error {}
+
 // Paint one atlas per activation, not thousands of particles on every frame.
 function starAtlas() {
   const atlas = new OffscreenCanvas(2048, 1536);
@@ -52,7 +55,7 @@ export function animate(canvas: HTMLCanvasElement, scene: Scene, fps: 30 | 60,
   const gl = canvas.getContext('webgl2', {
     antialias: false, alpha: false, depth: false, stencil: false, powerPreference: 'low-power',
   });
-  if (!gl) throw new Error('请开启硬件加速并确认设备支持 WebGL 2。');
+  if (!gl) throw new ScreensaverError('WebGL 2 不可用。请检查 Obsidian 的硬件加速设置。');
   const context = gl.getExtension('WEBGL_lose_context');
   const program = gl.createProgram();
   for (const [type, code] of [[gl.VERTEX_SHADER, vertex], [gl.FRAGMENT_SHADER, shader]] as const) {
@@ -68,7 +71,7 @@ export function animate(canvas: HTMLCanvasElement, scene: Scene, fps: 30 | 60,
     const reason = gl.getProgramInfoLog(program);
     context?.loseContext();
     console.error('Event Horizon Screensaver: WebGL', reason, log);
-    throw new Error('画面初始化失败，请检查硬件加速设置。');
+    throw new ScreensaverError('无法绘制黑洞，请重新启动屏保。');
   }
   gl.useProgram(program);
   const uniform = (key: string) => gl.getUniformLocation(program, key);
@@ -108,7 +111,7 @@ export function animate(canvas: HTMLCanvasElement, scene: Scene, fps: 30 | 60,
   snapshot = undefined;
   if (gl.getError() !== gl.NO_ERROR) {
     context?.loseContext();
-    throw new Error('画面加载失败，请缩小窗口后重试。');
+    throw new ScreensaverError('屏保背景加载失败，请重试。');
   }
 
   const start = win.performance.now();
@@ -116,7 +119,7 @@ export function animate(canvas: HTMLCanvasElement, scene: Scene, fps: 30 | 60,
   let quality = 1, raf = 0, deadline = start, sampleStart = start, samples = 0;
   let target: number = fps, lastRate = 0, lastQuality = 1;
   let closing = 0, closingSize = 0, stopped = false;
-  const lost = () => onFailure(new Error('画面渲染中断，请重新启动屏保。'));
+  const lost = () => onFailure(new ScreensaverError('画面中断，请重新启动屏保。'));
   let sweep: ReturnType<typeof createSweep> | undefined;
   let sweepTime = 0, lastDraw = start;
   function stop() {

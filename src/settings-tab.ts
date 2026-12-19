@@ -69,8 +69,8 @@ export class HorizonTab extends PluginSettingTab {
           mounted.push(sync);
           this.bindings.add(sync);
         });
-        // Older hosts don't consistently label controls, including the native color input.
-        const control = setting.controlEl.querySelector<HTMLElement>('input, select, .checkbox-container');
+        // Older hosts focus the checkbox itself; newer ones focus its wrapping label.
+        const control = setting.controlEl.querySelector<HTMLElement>('input, select, label.checkbox-container');
         if (control && !control.hasAttribute('aria-label')) control.setAttribute('aria-label', name);
         if (mounted.length) return () => { for (const sync of mounted) this.bindings.delete(sync); };
       };
@@ -83,12 +83,12 @@ export class HorizonTab extends PluginSettingTab {
       preview.descEl.setAttribute('aria-live', 'polite');
       bind(s => {
         const { scope, backdrop } = displayOptions(s);
-        const summary = `${scopes[scope]} · ${backgrounds[backdrop]}。离开电脑时，请使用系统锁屏。`;
+        const summary = `${scopes[scope]} · ${backgrounds[backdrop]}`;
         if (preview.descEl.textContent !== summary) preview.setDesc(summary);
       });
     });
 
-    row('内置场景', '切换预设时保留触发方式和覆盖范围。', (builtIns, bind) => {
+    row('内置场景', '', (builtIns, bind) => {
       builtIns.setClass('eh-presets');
       for (const { name, scene } of BUILT_INS) {
         builtIns.addButton(button => {
@@ -109,10 +109,10 @@ export class HorizonTab extends PluginSettingTab {
       bind(s => {
         menu.setValue(s.trigger);
         trigger.setDesc({
-          idle: '在 Obsidian 中停止操作后开始计时。',
-          leave: '鼠标移出窗口后开始计时，可继续使用其他应用。',
-          system: '电脑空闲时启动，Obsidian 在后台时也生效。',
-          manual: '通过「立即预览」、命令面板或快捷键启动。',
+          idle: '仅在 Obsidian 位于前台时启动。',
+          leave: '鼠标移回窗口时退出屏保。',
+          system: 'Obsidian 在后台运行时也能启动屏保。',
+          manual: '',
         }[s.trigger]);
       });
     });
@@ -138,13 +138,14 @@ export class HorizonTab extends PluginSettingTab {
         delay.settingEl.hidden = s.trigger === 'manual';
         field.setValue(String(s.delay));
         delay.setDesc({
-          idle: '0–3600 秒，最短等待 1 秒。', leave: '0–3600 秒，设为 0 立即启动。',
-          system: '0–3600 秒，低于 15 秒按 15 秒计。', manual: '',
+          idle: '0–3600 秒。最短等待 1 秒。',
+          leave: '0–3600 秒。设为 0 时，鼠标移出窗口即启动。',
+          system: '0–3600 秒。低于 15 秒时按 15 秒计。', manual: '',
         }[s.trigger]);
       });
     });
 
-    row('启动快捷键', `「${startCommand}」的快捷键默认留空。`, setting => {
+    row('启动快捷键', '', setting => {
       setting.addButton(button => button.setButtonText('设置快捷键').onClick(() => this.openHotkeySettings()));
     });
 
@@ -155,30 +156,29 @@ export class HorizonTab extends PluginSettingTab {
       bind(s => {
         const { system, leave, scope } = displayOptions(s);
         menu.setValue(scope).setDisabled(system || leave);
-        coverage.setDesc(system ? '系统空闲时覆盖所有显示器。' : leave ? '鼠标离开时仅覆盖 Obsidian 窗口。' : {
-          workspace: '在每个 Obsidian 窗口内播放，保留窗口大小。',
-          screen: 'Obsidian 位于前台时，切换到全屏播放。',
-          all: '在每台显示器上全屏播放，遮住其他应用。',
+        coverage.setDesc(system ? '「系统空闲」会在所有显示器上全屏播放。' : leave ? '「鼠标离开窗口」只覆盖 Obsidian 窗口。' : {
+          workspace: '',
+          screen: '将当前 Obsidian 窗口切换到全屏。',
+          all: '屏保会遮住其他应用。',
         }[scope]);
       });
     });
     row('背景', '', (background, bind) => {
       background.setClass('eh-select');
-      const privacy = 'Obsidian 窗口截图仅在本机内存中使用。';
       const menu = new DropdownComponent(background.controlEl).addOptions(backgrounds)
         .onChange(value => this.apply({ background: value as Scene['background'] }));
       bind(s => {
         const { scope, backdrop } = displayOptions(s);
         menu.setValue(backdrop).setDisabled(scope === 'all');
-        background.setDesc(scope === 'all' ? '所有显示器统一使用本机生成的星空背景。' : {
-          notes: `始终以当前笔记为背景。${privacy}`,
-          fade: `笔记显示 30 秒后，用 8 秒渐隐为星空。${privacy}`,
-          space: '星空背景完全由本机生成。',
+        background.setDesc(scope === 'all' ? '覆盖所有显示器时仅支持纯星空。' : {
+          notes: '使用启动时的窗口截图，包含侧栏和分栏。',
+          fade: '窗口截图显示 30 秒后，用 8 秒淡出。',
+          space: '',
         }[backdrop]);
       });
     });
 
-    row('帧率上限', '降低帧率可以减少耗电。', (setting, bind) => {
+    row('帧率上限', '', (setting, bind) => {
       setting.setClass('eh-select');
       const menu = new DropdownComponent(setting.controlEl).addOptions({ 30: '30 帧/秒', 60: '60 帧/秒' })
         .onChange(value => this.apply({ fps: value === '30' ? 30 : 60 }));
@@ -222,15 +222,15 @@ export class HorizonTab extends PluginSettingTab {
     };
     const speed = (value: number) => `${value.toFixed(2)}×`;
     heading('动画');
-    slider('growth', '成长时长', '黑洞从出现到长至最大半径所需的时间。', 1, 60, 1, v => `${v} 秒`);
-    slider('collapse', '收缩时长', '退出屏保时，黑洞缩小至消失的时间。', 0.1, 2, 0.01, v => `${v.toFixed(2)} 秒`);
-    slider('driftSpeed', '漂移速度', '黑洞会自然扫过整个画面，包括四边和四角。', 0.1, 2, 0.01, speed);
+    slider('growth', '成长时长', '', 1, 60, 1, v => `${v} 秒`);
+    slider('collapse', '收缩时长', '移动鼠标时黑洞收缩，按 Esc 立即退出。', 0.1, 2, 0.01, v => `${v.toFixed(2)} 秒`);
+    slider('driftSpeed', '漂移速度', '', 0.1, 2, 0.01, speed);
 
     heading('黑洞与吸积盘');
-    slider('radius', '黑洞半径', '相对于画面短边的最大半径。', 0.03, 0.26, 0.001, v => `${(v * 100).toFixed(1)}%`);
-    slider('lens', '引力透镜强度', '数值越大，附近的背景弯曲越明显。', 0, 0.6, 0.01, v => v.toFixed(2));
-    slider('brightness', '吸积盘亮度', '设为 0 可隐藏吸积盘。', 0, 3, 0.01, v => `${Math.round(v * 100)}%`);
-    slider('tilt', '吸积盘倾角', '从俯视逐渐转为侧视。', 0, 1.57, 0.01, v => `${v.toFixed(2)} 弧度`);
+    slider('radius', '黑洞半径', '最大半径占画面短边的比例。', 0.03, 0.26, 0.001, v => `${(v * 100).toFixed(1)}%`);
+    slider('lens', '引力透镜强度', '控制黑洞周围的背景弯曲程度。', 0, 0.6, 0.01, v => v.toFixed(2));
+    slider('brightness', '吸积盘亮度', '设为 0% 可隐藏吸积盘，保留光环。', 0, 3, 0.01, v => `${Math.round(v * 100)}%`);
+    slider('tilt', '吸积盘倾角', '0 弧度为俯视，角度越大越接近侧视。', 0, 1.57, 0.01, v => `${v.toFixed(2)} 弧度`);
 
     heading('颜色');
     for (const [key, name] of [['edge', '黑洞边缘色'], ['core', '黑洞中心色']] as const) {
@@ -245,13 +245,13 @@ export class HorizonTab extends PluginSettingTab {
         });
       });
     }
-    toggle('gradient', '中心渐变', '关闭后，黑洞中心使用纯色。');
-    toggle('cycle', '自动变色', '边缘和中心的色相循环变化，纯黑区域保持原色。');
+    toggle('gradient', '中心渐变', '从中心向外逐渐变黑。');
+    toggle('cycle', '自动变色', '边缘和中心循环变色，纯黑色除外。');
     slider('cycleSpeed', '变色速度', '', 0.05, 1.5, 0.01, speed, s => s.cycle);
 
-    row('恢复默认设置', '保留已保存的预设和快捷键。', setting => {
+    row('恢复默认设置', '', setting => {
       setting.setClass('eh-reset').addButton(button => {
-        button.setButtonText('重置').onClick(() => this.confirm('恢复默认设置？', '插件设置将恢复默认值，已保存的预设和快捷键会保留。',
+        button.setButtonText('重置').onClick(() => this.confirm('恢复默认设置？', '将重置当前场景、触发方式和显示设置，保留自定义预设和快捷键。',
           '重置', () => this.apply({ ...DEFAULTS, presets: plugin.settings.presets })));
       });
     });
@@ -280,7 +280,11 @@ export class HorizonTab extends PluginSettingTab {
       field.inputEl.setAttribute('aria-label', '预设名称');
       save.descEl.setAttribute('aria-live', 'polite');
       bind(({ presets }, change) => {
-        if (!change) return;
+        if (!change) {
+          if (!field.inputEl.hasAttribute('aria-invalid') && save.descEl.textContent) save.setDesc('');
+          return;
+        }
+        field.inputEl.removeAttribute('aria-invalid');
         save.setDesc(change.message);
         if (!presets.length) field.inputEl.focus();
       });
@@ -289,7 +293,7 @@ export class HorizonTab extends PluginSettingTab {
         const name = field.getValue().trim();
         const { presets } = plugin.settings;
         if (!name || [...BUILT_INS, ...presets].some(preset => preset.name === name)) {
-          save.setDesc(name ? '名称已被使用，请换一个名称。' : '请先输入预设名称。');
+          save.setDesc(name ? '预设名称已占用，请换个名称。' : '请输入预设名称。');
           field.inputEl.setAttribute('aria-invalid', 'true');
           field.inputEl.focus();
           return;
@@ -331,8 +335,9 @@ export class HorizonTab extends PluginSettingTab {
         const index = choices.selectEl.selectedIndex;
         const { presets } = plugin.settings;
         if (!presets[index]) return;
-        this.confirm('删除预设？', `将永久删除「${presets[index].name}」，保留当前画面设置。`, '删除', () => {
-          this.apply({ presets: presets.filter((_, i) => i !== index) }, { index, message: '已删除预设。' });
+        const name = presets[index].name;
+        this.confirm('删除预设？', `将永久删除「${name}」，保留当前画面设置。`, '删除', () => {
+          this.apply({ presets: presets.filter((_, i) => i !== index) }, { index, message: `已删除「${name}」。` });
         });
       }));
     });
